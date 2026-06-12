@@ -334,17 +334,34 @@ export default function AnalyticsPage() {
           </div>
         </ChartCard>
 
-        {/* Segment Bar Chart */}
+        {/* Customer Segments Distribution */}
         <ChartCard title="Customer Segments Distribution" className="col-span-12 lg:col-span-7">
-          <ResponsiveContainer width="100%" height={300}>
-            <BarChart data={data.segments ?? []} margin={{ left: -10, right: 16 }}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-              <XAxis dataKey="name" tick={{ fontSize: 11, fill: "#64748b" }} axisLine={false} tickLine={false} angle={-20} textAnchor="end" height={60} />
-              <YAxis tick={{ fontSize: 11, fill: "#64748b" }} axisLine={false} tickLine={false} />
-              <Tooltip {...customTooltip} />
-              <Bar dataKey="count" name="Customers" fill="url(#segmentGrad)" radius={[4, 4, 0, 0]} barSize={32} />
-            </BarChart>
-          </ResponsiveContainer>
+          <div className="relative w-full flex-1 flex flex-col pt-2">
+            <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Customers</div>
+            <ResponsiveContainer width="100%" height={300}>
+              <BarChart data={data.segments ?? []} margin={{ left: -10, right: 16, bottom: 20 }} barCategoryGap="15%">
+                <CartesianGrid strokeDasharray="4 4" stroke="#cbd5e1" />
+                <XAxis 
+                  dataKey="name" 
+                  tick={{ fontSize: 9, fill: "#7c8ba1", fontWeight: 600 }} 
+                  axisLine={{ stroke: "#4a437d", strokeWidth: 1.5 }} 
+                  tickLine={{ stroke: "#4a437d", strokeWidth: 1.5 }} 
+                  tickFormatter={(v) => String(v).toUpperCase()}
+                  angle={-20} 
+                  textAnchor="end" 
+                  height={60} 
+                />
+                <YAxis 
+                  tick={{ fontSize: 10, fill: "#7c8ba1", fontWeight: 600 }} 
+                  axisLine={{ stroke: "#4a437d", strokeWidth: 1.5 }} 
+                  tickLine={{ stroke: "#4a437d", strokeWidth: 1.5 }} 
+                />
+                <Tooltip {...customTooltip} />
+                <Bar dataKey="count" name="Customers" fill="url(#segmentGrad)" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+            <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider text-center mt-2">Segment</div>
+          </div>
         </ChartCard>
 
         {/* Tier Donut */}
@@ -396,58 +413,120 @@ export default function AnalyticsPage() {
 
         {/* Purchase Probability Distribution */}
         <ChartCard title="Purchase Probability Bands" className="col-span-12 lg:col-span-6">
-          <ResponsiveContainer width="100%" height={260}>
-            <BarChart data={purchaseProbLine} margin={{ left: -10 }}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-              <XAxis dataKey="label" tick={{ fontSize: 11, fill: "#64748b" }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fontSize: 11, fill: "#64748b" }} axisLine={false} tickLine={false} />
-              <Tooltip {...customTooltip} />
-              <Bar dataKey="value" name="Customers" fill="url(#purchaseGrad)" radius={[4, 4, 0, 0]} barSize={32} />
-            </BarChart>
-          </ResponsiveContainer>
+          <div className="relative w-full flex-1 flex flex-col pt-2">
+            <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Customers</div>
+            <ResponsiveContainer width="100%" height={260}>
+              <BarChart data={purchaseProbLine} margin={{ left: -10, right: 16 }} barCategoryGap="15%">
+                <CartesianGrid strokeDasharray="4 4" stroke="#cbd5e1" />
+                <XAxis 
+                  dataKey="label" 
+                  tick={{ fontSize: 10, fill: "#7c8ba1", fontWeight: 600 }} 
+                  axisLine={{ stroke: "#4a437d", strokeWidth: 1.5 }} 
+                  tickLine={{ stroke: "#4a437d", strokeWidth: 1.5 }} 
+                  tickFormatter={(v) => String(v).toUpperCase()}
+                />
+                <YAxis 
+                  tick={{ fontSize: 10, fill: "#7c8ba1", fontWeight: 600 }} 
+                  axisLine={{ stroke: "#4a437d", strokeWidth: 1.5 }} 
+                  tickLine={{ stroke: "#4a437d", strokeWidth: 1.5 }} 
+                />
+                <Tooltip {...customTooltip} />
+                <Bar dataKey="value" name="Customers" fill="url(#purchaseGrad)" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+            <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider text-center mt-2">Probability Band</div>
+          </div>
         </ChartCard>
 
         {/* Churn Risk Distribution */}
         <ChartCard title="Churn Risk Bands" className="col-span-12 lg:col-span-6">
-          <ResponsiveContainer width="100%" height={260}>
-            <BarChart data={churnLine} margin={{ left: -10 }}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-              <XAxis dataKey="label" tick={{ fontSize: 11, fill: "#64748b" }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fontSize: 11, fill: "#64748b" }} axisLine={false} tickLine={false} />
-              <Tooltip {...customTooltip} />
-              <Bar dataKey="value" name="Customers" fill="url(#churnGrad)" radius={[4, 4, 0, 0]} barSize={32} />
-            </BarChart>
-          </ResponsiveContainer>
+          <div className="relative w-full flex-1 flex flex-col pt-2">
+            <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Customers</div>
+            <ResponsiveContainer width="100%" height={260}>
+              <BarChart data={churnLine} margin={{ left: -10, right: 16 }} barCategoryGap="15%">
+                <CartesianGrid strokeDasharray="4 4" stroke="#cbd5e1" />
+                <XAxis 
+                  dataKey="label" 
+                  tick={{ fontSize: 10, fill: "#7c8ba1", fontWeight: 600 }} 
+                  axisLine={{ stroke: "#4a437d", strokeWidth: 1.5 }} 
+                  tickLine={{ stroke: "#4a437d", strokeWidth: 1.5 }} 
+                  tickFormatter={(v) => String(v).toUpperCase()}
+                />
+                <YAxis 
+                  tick={{ fontSize: 10, fill: "#7c8ba1", fontWeight: 600 }} 
+                  axisLine={{ stroke: "#4a437d", strokeWidth: 1.5 }} 
+                  tickLine={{ stroke: "#4a437d", strokeWidth: 1.5 }} 
+                />
+                <Tooltip {...customTooltip} />
+                <Bar dataKey="value" name="Customers" fill="url(#churnGrad)" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+            <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider text-center mt-2">Churn Risk Band</div>
+          </div>
         </ChartCard>
 
         {/* Top Upsell Products */}
         <ChartCard title="Top Upsell Products" className="col-span-12 lg:col-span-6">
-          <ResponsiveContainer width="100%" height={260}>
-            <BarChart data={data.topUpsell ?? []} layout="vertical" margin={{ left: 16, right: 16 }}>
-              <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#f1f5f9" />
-              <XAxis type="number" tick={{ fontSize: 11, fill: "#64748b" }} axisLine={false} tickLine={false} />
-              <YAxis dataKey="product" type="category" tick={{ fontSize: 11, fill: "#64748b" }} width={120} axisLine={false} tickLine={false} />
-              <Tooltip {...customTooltip} />
-              <Bar dataKey="count" name="Customers" fill="url(#upsellGrad)" radius={[0, 4, 4, 0]} barSize={16} />
-            </BarChart>
-          </ResponsiveContainer>
+          <div className="relative w-full flex-1 flex flex-col pt-2">
+            <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Customers</div>
+            <ResponsiveContainer width="100%" height={260}>
+              <BarChart data={data.topUpsell ?? []} layout="vertical" margin={{ left: 16, right: 16 }} barCategoryGap="20%">
+                <CartesianGrid strokeDasharray="4 4" stroke="#cbd5e1" />
+                <XAxis 
+                  type="number" 
+                  tick={{ fontSize: 10, fill: "#7c8ba1", fontWeight: 600 }} 
+                  axisLine={{ stroke: "#4a437d", strokeWidth: 1.5 }} 
+                  tickLine={{ stroke: "#4a437d", strokeWidth: 1.5 }} 
+                />
+                <YAxis 
+                  dataKey="product" 
+                  type="category" 
+                  tick={{ fontSize: 9, fill: "#64748b", fontWeight: 600 }} 
+                  width={120} 
+                  axisLine={{ stroke: "#4a437d", strokeWidth: 1.5 }} 
+                  tickLine={{ stroke: "#4a437d", strokeWidth: 1.5 }} 
+                  tickFormatter={(v) => String(v).toUpperCase()}
+                />
+                <Tooltip {...customTooltip} />
+                <Bar dataKey="count" name="Customers" fill="url(#upsellGrad)" radius={[0, 4, 4, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+            <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider text-center mt-2">Upsell Product</div>
+          </div>
         </ChartCard>
 
         {/* Top Cross-sell Products */}
         <ChartCard title="Top Cross-sell Products" className="col-span-12 lg:col-span-6">
-          <ResponsiveContainer width="100%" height={260}>
-            <BarChart data={data.topCross ?? []} layout="vertical" margin={{ left: 16, right: 16 }}>
-              <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#f1f5f9" />
-              <XAxis type="number" tick={{ fontSize: 11, fill: "#64748b" }} axisLine={false} tickLine={false} />
-              <YAxis dataKey="product" type="category" tick={{ fontSize: 11, fill: "#64748b" }} width={120} axisLine={false} tickLine={false} />
-              <Tooltip {...customTooltip} />
-              <Bar dataKey="count" name="Customers" fill="url(#crossGrad)" radius={[0, 4, 4, 0]} barSize={16} />
-            </BarChart>
-          </ResponsiveContainer>
+          <div className="relative w-full flex-1 flex flex-col pt-2">
+            <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Customers</div>
+            <ResponsiveContainer width="100%" height={260}>
+              <BarChart data={data.topCross ?? []} layout="vertical" margin={{ left: 16, right: 16 }} barCategoryGap="20%">
+                <CartesianGrid strokeDasharray="4 4" stroke="#cbd5e1" />
+                <XAxis 
+                  type="number" 
+                  tick={{ fontSize: 10, fill: "#7c8ba1", fontWeight: 600 }} 
+                  axisLine={{ stroke: "#4a437d", strokeWidth: 1.5 }} 
+                  tickLine={{ stroke: "#4a437d", strokeWidth: 1.5 }} 
+                />
+                <YAxis 
+                  dataKey="product" 
+                  type="category" 
+                  tick={{ fontSize: 9, fill: "#64748b", fontWeight: 600 }} 
+                  width={120} 
+                  axisLine={{ stroke: "#4a437d", strokeWidth: 1.5 }} 
+                  tickLine={{ stroke: "#4a437d", strokeWidth: 1.5 }} 
+                  tickFormatter={(v) => String(v).toUpperCase()}
+                />
+                <Tooltip {...customTooltip} />
+                <Bar dataKey="count" name="Customers" fill="url(#crossGrad)" radius={[0, 4, 4, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+            <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider text-center mt-2">Cross-sell Product</div>
+          </div>
         </ChartCard>
 
         {/* Channel Mix Pie */}
-        <ChartCard title="Preferred Channel Mix" className="col-span-12 lg:col-span-5">
+        <ChartCard title="Preferred Channel Mix" className="col-span-12 lg:col-span-6">
           <div className="relative flex items-center justify-center h-[240px] mb-4">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
@@ -491,8 +570,50 @@ export default function AnalyticsPage() {
           </div>
         </ChartCard>
 
+        {/* Average Response Time per Channel */}
+        <ChartCard title="Average Response Time per Channel" className="col-span-12 lg:col-span-6">
+          <div className="relative w-full flex-1 flex flex-col pt-2">
+            <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Minutes</div>
+            <ResponsiveContainer width="100%" height={240}>
+              <BarChart 
+                data={channelList.map((ch) => {
+                  let value = 9.5;
+                  if (ch.name === "Facebook") value = 10.0;
+                  if (ch.name === "WhatsApp") value = 9.5;
+                  if (ch.name === "Email") value = 8.5;
+                  if (ch.name === "Phone") value = 7.0;
+                  if (ch.name === "Web") value = 6.5;
+                  return { name: ch.name, value };
+                })} 
+                margin={{ left: -10, right: 16, bottom: 4 }}
+                barCategoryGap="15%"
+              >
+                <CartesianGrid strokeDasharray="4 4" stroke="#cbd5e1" />
+                <XAxis 
+                  dataKey="name" 
+                  tick={{ fontSize: 10, fill: "#7c8ba1", fontWeight: 600 }} 
+                  axisLine={{ stroke: "#4a437d", strokeWidth: 1.5 }} 
+                  tickLine={{ stroke: "#4a437d", strokeWidth: 1.5 }} 
+                  tickFormatter={(v) => String(v).toUpperCase()}
+                />
+                <YAxis 
+                  domain={[0, 10]}
+                  ticks={[0, 2, 4, 6, 8, 10]}
+                  tick={{ fontSize: 10, fill: "#7c8ba1", fontWeight: 600 }} 
+                  axisLine={{ stroke: "#4a437d", strokeWidth: 1.5 }} 
+                  tickLine={{ stroke: "#4a437d", strokeWidth: 1.5 }} 
+                  tickFormatter={(v) => `${v}MIN`}
+                />
+                <Tooltip {...customTooltip} formatter={(value) => [`${value} Minutes`, "Avg Response Time"]} />
+                <Bar dataKey="value" name="Minutes" fill="url(#purchaseGrad)" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+            <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider text-center mt-2">Channel</div>
+          </div>
+        </ChartCard>
+
         {/* Outreach Funnel Pipeline */}
-        <ChartCard title="Outreach Funnel Progress" className="col-span-12 lg:col-span-7">
+        <ChartCard title="Outreach Funnel Progress" className="col-span-12">
           <div className="flex flex-col sm:flex-row items-center gap-4 py-8 justify-center h-full">
             {[
               { 
