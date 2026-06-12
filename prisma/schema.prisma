@@ -1,0 +1,131 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String
+  password  String
+  createdAt DateTime @default(now())
+}
+
+model DatasetUpload {
+  id             String     @id @default(cuid())
+  filename       String
+  uploadedAt     DateTime   @default(now())
+  totalRows      Int
+  validRows      Int
+  warningCount   Int        @default(0)
+  errorCount     Int        @default(0)
+  status         String     @default("processed") // processed | failed
+  customers      Customer[]
+}
+
+model Customer {
+  id                  String    @id @default(cuid())
+  uploadId            String
+  upload              DatasetUpload @relation(fields: [uploadId], references: [id], onDelete: Cascade)
+
+  // Identity
+  customerId          String
+  customerName        String
+  dateOfBirth         DateTime?
+  preferredChannel    String    @default("Email")
+
+  // Financial
+  balance             Float     @default(0)
+  annualSpend         Float     @default(0)
+  customerValue       Float     @default(0)
+
+  // Relationship
+  relationshipStart   DateTime?
+  tenureMonths        Int       @default(0)
+  productsHeld        String    @default("[]") // JSON array of product names
+
+  // Activity
+  lastActivityDate    DateTime?
+  transactionFreq     Float     @default(0)
+  complaintCount      Int       @default(0)
+
+  createdAt           DateTime  @default(now())
+
+  intelligence        IntelligenceResult?
+  recommendations     Recommendation[]
+  conversations       OutreachConversation[]
+
+  @@index([uploadId])
+  @@index([customerId])
+}
+
+model IntelligenceResult {
+  id                    String   @id @default(cuid())
+  customerId            String   @unique
+  customer              Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  // Scores 0-100
+  valueScore            Float
+  engagementScore       Float
+  activityScore         Float
+  purchaseProbability   Float
+  churnRisk             Float
+
+  // Classification
+  segment               String
+  valueTier             String  // Platinum | Gold | Silver | Bronze
+
+  // Recommendations
+  upsellProduct         String?
+  crossSellProduct      String?
+  nextBestAction        String
+  estimatedOpportunity  Float   @default(0)
+
+  // Rationales
+  upsellRationale       String?
+  crossSellRationale    String?
+  churnRationale        String
+
+  calculatedAt          DateTime @default(now())
+}
+
+model Recommendation {
+  id          String   @id @default(cuid())
+  customerId  String
+  customer    Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  type        String   // upsell | cross-sell
+  product     String
+  probability Float
+  rationale   String
+  createdAt   DateTime @default(now())
+
+  @@index([customerId])
+}
+
+model OutreachConversation {
+  id           String           @id @default(cuid())
+  customerId   String
+  customer     Customer         @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  offer        String
+  status       String           @default("sent")  // sent | replied | closed
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  messages     OutreachMessage[]
+
+  @@index([customerId])
+}
+
+model OutreachMessage {
+  id             String               @id @default(cuid())
+  conversationId String
+  conversation   OutreachConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender         String               // agent | customer
+  content        String
+  sentAt         DateTime             @default(now())
+
+  @@index([conversationId])
+}
