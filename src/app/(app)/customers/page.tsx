@@ -241,7 +241,7 @@ function CustomersContent() {
             <select 
               value={segment} 
               onChange={(e) => { setSegment(e.target.value); setPage(1); }}
-              className="bg-surface-container-low border border-outline-variant px-md py-2 rounded-xl text-body-md text-on-surface focus:outline-none focus:ring-1 focus:ring-primary/40 focus:border-primary"
+              className="bg-surface-container-low border border-outline-variant px-md py-2 rounded-xl text-body-md text-on-surface focus:outline-none focus:ring-1 focus:ring-primary/40 focus:border-primary custom-select"
             >
               <option value="">All Segments</option>
               {data?.segments.map((s) => <option key={s} value={s}>{s}</option>)}
@@ -251,7 +251,7 @@ function CustomersContent() {
             <select 
               value={tier} 
               onChange={(e) => { setTier(e.target.value); setPage(1); }}
-              className="bg-surface-container-low border border-outline-variant px-md py-2 rounded-xl text-body-md text-on-surface focus:outline-none focus:ring-1 focus:ring-primary/40 focus:border-primary"
+              className="bg-surface-container-low border border-outline-variant px-md py-2 rounded-xl text-body-md text-on-surface focus:outline-none focus:ring-1 focus:ring-primary/40 focus:border-primary custom-select"
             >
               <option value="">All Tiers</option>
               {["Platinum","Gold","Silver","Bronze"].map((t) => <option key={t} value={t}>{t}</option>)}
@@ -261,7 +261,7 @@ function CustomersContent() {
             <select 
               value={channel} 
               onChange={(e) => { setChannel(e.target.value); setPage(1); }}
-              className="bg-surface-container-low border border-outline-variant px-md py-2 rounded-xl text-body-md text-on-surface focus:outline-none focus:ring-1 focus:ring-primary/40 focus:border-primary"
+              className="bg-surface-container-low border border-outline-variant px-md py-2 rounded-xl text-body-md text-on-surface focus:outline-none focus:ring-1 focus:ring-primary/40 focus:border-primary custom-select"
             >
               <option value="">All Channels</option>
               {data?.channels.map((c) => <option key={c} value={c}>{c}</option>)}
@@ -309,7 +309,7 @@ function CustomersContent() {
             <select 
               value={sortBy} 
               onChange={(e) => setSortBy(e.target.value)}
-              className="bg-white border border-outline-variant px-md py-2 rounded-xl text-body-md text-on-surface font-medium focus:outline-none focus:ring-1 focus:ring-primary/40"
+              className="bg-white border border-outline-variant px-md py-2 rounded-xl text-body-md text-on-surface font-medium focus:outline-none focus:ring-1 focus:ring-primary/40 custom-select"
             >
               <option value="purchaseProbability">Probability ↓</option>
               <option value="churnRisk">Churn Risk ↓</option>

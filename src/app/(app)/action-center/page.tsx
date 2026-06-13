@@ -167,7 +167,7 @@ export default function ActionCenterPage() {
             <select 
               value={segment} 
               onChange={(e) => setSegment(e.target.value)}
-              className="w-full border border-outline-variant px-md py-2.5 rounded-xl text-body-md bg-surface-container-low text-on-surface focus:outline-none focus:ring-1 focus:ring-primary/45"
+              className="w-full border border-outline-variant px-md py-2.5 rounded-xl text-body-md bg-surface-container-low text-on-surface focus:outline-none focus:ring-1 focus:ring-primary/45 custom-select"
             >
               <option value="">All Segments</option>
               {filterOptions.segments.map((s) => <option key={s} value={s}>{s}</option>)}
@@ -179,7 +179,7 @@ export default function ActionCenterPage() {
             <select 
               value={product} 
               onChange={(e) => setProduct(e.target.value)}
-              className="w-full border border-outline-variant px-md py-2.5 rounded-xl text-body-md bg-surface-container-low text-on-surface focus:outline-none focus:ring-1 focus:ring-primary/45"
+              className="w-full border border-outline-variant px-md py-2.5 rounded-xl text-body-md bg-surface-container-low text-on-surface focus:outline-none focus:ring-1 focus:ring-primary/45 custom-select"
             >
               <option value="">All Products</option>
               {filterOptions.products.map((p) => <option key={p} value={p}>{p}</option>)}
