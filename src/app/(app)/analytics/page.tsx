@@ -215,10 +215,21 @@ function ChartCard({
   className,
 }: {
   title: string;
-  children: ((inView: boolean) => React.ReactNode) | React.ReactNode;
+  children: ((chartReady: boolean) => React.ReactNode) | React.ReactNode;
   className?: string;
 }) {
   const [ref, inView] = useInView();
+  // Delay chart render slightly after the card starts fading in.
+  // Without this, charts in the viewport on load animate inside an opacity-0
+  // card — the Recharts animation plays unseen before the card becomes visible.
+  const [chartReady, setChartReady] = useState(false);
+
+  useEffect(() => {
+    if (!inView) return;
+    const t = setTimeout(() => setChartReady(true), 250);
+    return () => clearTimeout(t);
+  }, [inView]);
+
   return (
     <div
       ref={ref}
@@ -247,7 +258,7 @@ function ChartCard({
       <div className="h-px bg-slate-100 w-full mb-6" />
       <div className="flex-1 min-h-0 w-full flex flex-col relative">
         {typeof children === "function"
-          ? (children as (inView: boolean) => React.ReactNode)(inView)
+          ? (children as (chartReady: boolean) => React.ReactNode)(chartReady)
           : children}
       </div>
     </div>
