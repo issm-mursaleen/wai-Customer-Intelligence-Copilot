@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 
 const nav = [
@@ -30,6 +30,7 @@ export default function Sidebar({
   setIsHovered
 }: SidebarProps) {
   const path = usePathname();
+  const router = useRouter();
   const isExpanded = isPinned || isHovered;
 
   return (
@@ -95,7 +96,13 @@ export default function Sidebar({
             <Link
               key={href}
               href={href}
-              onClick={onClose}
+              onClick={(e) => {
+                onClose();
+                if (href === "/analytics") {
+                  e.preventDefault();
+                  router.push(`/analytics?t=${Date.now()}`);
+                }
+              }}
               className={cn(
                 "flex items-center rounded-xl transition-all duration-200 group border",
                 isExpanded ? "gap-3 px-4 py-3" : "justify-center p-3 w-11 h-11 mx-auto",
