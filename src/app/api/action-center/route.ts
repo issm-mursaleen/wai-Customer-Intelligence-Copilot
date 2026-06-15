@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/db";
 import { getServerSession } from "@/lib/auth";
+import { getCustomers, getConversations } from "@/lib/store";
 
 export async function GET(req: NextRequest) {
   const session = await getServerSession();
@@ -12,9 +12,9 @@ export async function GET(req: NextRequest) {
   const segment = searchParams.get("segment") ?? "";
   const product = searchParams.get("product") ?? "";
 
-  const customers = await prisma.customer.findMany({
-    include: { intelligence: true, conversations: { where: { status: { in: ["sent", "replied"] } } } },
-  });
+  const customers = getCustomers();
+  const conversations = getConversations();
+  const contactedIds = new Set(conversations.map((c) => c.customerId));
 
   const filtered = customers.filter((c) => {
     if (!c.intelligence) return false;
@@ -33,7 +33,7 @@ export async function GET(req: NextRequest) {
     customerName: c.customerName,
     preferredChannel: c.preferredChannel,
     productsHeld: JSON.parse(c.productsHeld || "[]") as string[],
-    alreadyContacted: c.conversations.length > 0,
+    alreadyContacted: contactedIds.has(c.id),
     intelligence: {
       segment: c.intelligence!.segment,
       valueTier: c.intelligence!.valueTier,
@@ -50,14 +50,12 @@ export async function GET(req: NextRequest) {
 
   result.sort((a, b) => b.intelligence.purchaseProbability - a.intelligence.purchaseProbability);
 
-  // Unique products for filter UI
-  const allCustomers = await prisma.intelligenceResult.findMany({ select: { upsellProduct: true, crossSellProduct: true, segment: true } });
   const productSet = new Set<string>();
   const segmentSet = new Set<string>();
-  allCustomers.forEach((i) => {
-    if (i.upsellProduct) productSet.add(i.upsellProduct);
-    if (i.crossSellProduct) productSet.add(i.crossSellProduct);
-    if (i.segment) segmentSet.add(i.segment);
+  customers.forEach((c) => {
+    if (c.intelligence?.upsellProduct) productSet.add(c.intelligence.upsellProduct);
+    if (c.intelligence?.crossSellProduct) productSet.add(c.intelligence.crossSellProduct);
+    if (c.intelligence?.segment) segmentSet.add(c.intelligence.segment);
   });
 
   return NextResponse.json({

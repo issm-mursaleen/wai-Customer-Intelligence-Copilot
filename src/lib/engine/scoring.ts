@@ -1,7 +1,6 @@
-import { prisma } from "@/lib/db";
 import { clampScore } from "@/lib/utils";
 import { differenceInDays } from "date-fns";
-import type { Customer } from "@prisma/client";
+import type { Customer, IntelligenceResult } from "@/lib/store";
 import { assignSegment } from "./segments";
 import { assignValueTier } from "./tiers";
 import { buildRecommendation } from "./recommendations";
@@ -16,16 +15,10 @@ function minMaxNorm(values: number[], v: number): number {
   return ((v - min) / (max - min)) * 100;
 }
 
-function percentileRank(values: number[], v: number): number {
-  const sorted = [...values].sort((a, b) => a - b);
-  const below = sorted.filter((x) => x < v).length;
-  return (below / sorted.length) * 100;
-}
-
 // ── Activity score from recency ──────────────────────────────────────────────
 
 export function activityScore(lastActivity: Date | null): number {
-  if (!lastActivity) return 30; // neutral fallback
+  if (!lastActivity) return 30;
   const days = differenceInDays(new Date(), lastActivity);
   if (days <= 30) return 100;
   if (days <= 60) return 85;
@@ -61,7 +54,6 @@ function computeEngagementScore(c: Customer, nv: NormVectors): number {
   const aScore = activityScore(c.lastActivityDate);
   const txNorm = minMaxNorm(nv.txFreqs, c.transactionFreq);
   const productNorm = minMaxNorm(nv.productCounts, products.length);
-  // Inverse complaint: higher complaints → lower score
   const maxComplaint = Math.max(...nv.complaints, 1);
   const inverseComplaint = 100 - (c.complaintCount / maxComplaint) * 100;
   return clampScore(aScore * 0.35 + txNorm * 0.30 + productNorm * 0.20 + inverseComplaint * 0.15);
@@ -79,7 +71,7 @@ function computePurchaseProbability(valueScore: number, engScore: number, actSco
 
 function computeChurnRisk(c: Customer, nv: NormVectors, engScore: number): number {
   const aScore = activityScore(c.lastActivityDate);
-  const inactivity = 100 - aScore; // high inactivity = high churn risk
+  const inactivity = 100 - aScore;
   const lowEngagement = 100 - engScore;
   const maxComplaint = Math.max(...nv.complaints, 1);
   const complaintScore = (c.complaintCount / maxComplaint) * 100;
@@ -97,8 +89,10 @@ function computeChurnRisk(c: Customer, nv: NormVectors, engScore: number): numbe
 
 // ── Main engine entry point ──────────────────────────────────────────────────
 
-export async function runIntelligenceEngine(customers: Customer[]): Promise<void> {
-  if (customers.length === 0) return;
+export function runIntelligenceEngine(
+  customers: Customer[]
+): Omit<IntelligenceResult, "id" | "calculatedAt">[] {
+  if (customers.length === 0) return [];
 
   const products = customers.map((c) => (JSON.parse(c.productsHeld || "[]") as string[]).length);
 
@@ -112,10 +106,9 @@ export async function runIntelligenceEngine(customers: Customer[]): Promise<void
     activityScores: customers.map((c) => activityScore(c.lastActivityDate)),
   };
 
-  // Compute all value scores first (needed for tier assignment)
   const valuescores = customers.map((c) => computeValueScore(c, nv));
 
-  const results = customers.map((c, i) => {
+  return customers.map((c, i) => {
     const held = JSON.parse(c.productsHeld || "[]") as string[];
     const vScore = valuescores[i];
     const engScore = computeEngagementScore(c, nv);
@@ -155,15 +148,4 @@ export async function runIntelligenceEngine(customers: Customer[]): Promise<void
       churnRationale: buildChurnRationale(c, churnRisk, aScore),
     };
   });
-
-  // Upsert all intelligence results
-  await Promise.all(
-    results.map((r) =>
-      prisma.intelligenceResult.upsert({
-        where: { customerId: r.customerId },
-        create: r,
-        update: r,
-      })
-    )
-  );
 }

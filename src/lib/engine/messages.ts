@@ -1,4 +1,4 @@
-import type { Customer } from "@prisma/client";
+import type { Customer } from "@/lib/store";
 
 export function buildChurnRationale(c: Customer, churnRisk: number, aScore: number): string {
   const parts: string[] = [];
@@ -19,7 +19,7 @@ export function buildOutreachMessage(
   agentName: string,
   product: string,
   rationale: string,
-  channel: string
+  _channel: string
 ): string {
   const firstName = customerName.split(" ")[0];
   return `Hi ${firstName},

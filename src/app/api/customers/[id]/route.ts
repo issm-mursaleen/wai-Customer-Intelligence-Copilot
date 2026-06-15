@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/db";
 import { getServerSession } from "@/lib/auth";
 import { getDeterministicAvatar } from "@/lib/utils";
 import { DEMO_CONVS } from "@/app/(app)/outreach/constants";
+import { getCustomerById } from "@/lib/store";
 
 export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
   const session = await getServerSession();
@@ -25,15 +25,14 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
     };
     const seed = hashString(d.name);
 
-    // Calculate mock age/dateOfBirth
-    const ageYears = 25 + (seed % 40); // 25 to 65
+    const ageYears = 25 + (seed % 40);
     const birthYear = 2026 - ageYears;
     const birthMonth = 1 + (seed % 12);
     const birthDay = 1 + (seed % 28);
     const dateOfBirth = `${birthYear}-${String(birthMonth).padStart(2, "0")}-${String(birthDay).padStart(2, "0")}T00:00:00.000Z`;
 
-    const tenureMonths = 6 + (seed % 120); // 6 to 126 months
-    const balance = 1250 + (seed * 17) % 85000; // $1,250 to $86,250
+    const tenureMonths = 6 + (seed % 120);
+    const balance = 1250 + (seed * 17) % 85000;
     const annualSpend = 500 + (seed * 7) % 25000;
 
     const products = ["Checking Account"];
@@ -93,11 +92,7 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
     });
   }
 
-  const customer = await prisma.customer.findUnique({
-    where: { id: params.id },
-    include: { intelligence: true, conversations: { include: { messages: true }, orderBy: { createdAt: "desc" } } },
-  });
-
+  const customer = getCustomerById(params.id);
   if (!customer) return NextResponse.json({ error: "Customer not found" }, { status: 404 });
 
   return NextResponse.json({

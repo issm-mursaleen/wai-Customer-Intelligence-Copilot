@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/db";
 import { getServerSession } from "@/lib/auth";
 import { getDeterministicAvatar } from "@/lib/utils";
+import { getCustomers } from "@/lib/store";
 
 export async function GET(req: NextRequest) {
   const session = await getServerSession();
@@ -18,10 +18,7 @@ export async function GET(req: NextRequest) {
   const page = parseInt(searchParams.get("page") ?? "1");
   const limit = parseInt(searchParams.get("limit") ?? "24");
 
-  const customers = await prisma.customer.findMany({
-    include: { intelligence: true },
-    orderBy: { customerName: "asc" },
-  });
+  const customers = getCustomers();
 
   let filtered = customers.filter((c) => {
     if (!c.intelligence) return false;
@@ -35,7 +32,6 @@ export async function GET(req: NextRequest) {
     return true;
   });
 
-  // Sort
   filtered.sort((a, b) => {
     const ai = a.intelligence!, bi = b.intelligence!;
     if (sortBy === "purchaseProbability") return bi.purchaseProbability - ai.purchaseProbability;
@@ -73,7 +69,6 @@ export async function GET(req: NextRequest) {
       : null,
   }));
 
-  // Distinct filter options for the UI
   const allIntel = customers.filter((c) => c.intelligence).map((c) => c.intelligence!);
   const segments = Array.from(new Set(allIntel.map((i) => i.segment))).sort();
   const tiers = ["Platinum", "Gold", "Silver", "Bronze"];

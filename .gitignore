@@ -1,8 +1,5 @@
 .next/
 node_modules/
-prisma/dev.db
-prisma/dev.db-journal
-# base.db is intentionally committed — it seeds the demo on Vercel cold starts
 .env
 .env.local
 dist/

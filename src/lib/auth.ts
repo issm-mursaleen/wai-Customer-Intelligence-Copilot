@@ -1,6 +1,4 @@
 import { cookies } from "next/headers";
-import { prisma } from "./db";
-import bcrypt from "bcryptjs";
 import { SignJWT, jwtVerify } from "jose";
 
 const SECRET = new TextEncoder().encode(
@@ -14,12 +12,11 @@ export interface SessionUser {
   name: string;
 }
 
+const DEMO_USER: SessionUser = { id: "demo-user", email: "demo@issm.ai", name: "Demo User" };
+
 export async function signIn(email: string, password: string): Promise<SessionUser | null> {
-  const user = await prisma.user.findUnique({ where: { email } });
-  if (!user) return null;
-  const ok = await bcrypt.compare(password, user.password);
-  if (!ok) return null;
-  return { id: user.id, email: user.email, name: user.name };
+  if (email === "demo@issm.ai" && password === "123") return DEMO_USER;
+  return null;
 }
 
 export async function createSession(user: SessionUser): Promise<string> {

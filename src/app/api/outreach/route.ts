@@ -1,11 +1,18 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/db";
 import { getServerSession } from "@/lib/auth";
 import { buildOutreachMessage, buildSimulatedReply } from "@/lib/engine/messages";
 import { getDeterministicAvatar } from "@/lib/utils";
 import { DEMO_CONVS } from "@/app/(app)/outreach/constants";
+import {
+  getCustomerById,
+  getConversations,
+  addConversation,
+  deleteConversation,
+  getConversationByCustomer,
+  type CustomerRecord,
+} from "@/lib/store";
 
 export async function POST(req: NextRequest) {
   const session = await getServerSession();
@@ -19,73 +26,59 @@ export async function POST(req: NextRequest) {
   if (targets.length === 0) return NextResponse.json({ error: "No customers specified" }, { status: 400 });
 
   const results = await Promise.all(targets.map(async (t) => {
-    let customer = await prisma.customer.findUnique({ where: { id: t.customerId } });
+    let customer = getCustomerById(t.customerId) as CustomerRecord | null;
+
     if (!customer) {
       if (t.customerId.startsWith("demo-c")) {
         const demoConv = DEMO_CONVS.find((c) => c.customer?.id === t.customerId);
-        if (demoConv) {
-          const d = demoConv.customer;
-          let upload = await prisma.datasetUpload.findFirst();
-          if (!upload) {
-            upload = await prisma.datasetUpload.create({
-              data: {
-                filename: "demo_data.xlsx",
-                totalRows: 10,
-                validRows: 10,
-                status: "processed"
-              }
-            });
-          }
-          customer = await prisma.customer.create({
-            data: {
-              id: d.id,
-              uploadId: upload.id,
-              customerId: `CUST-${d.id.toUpperCase()}`,
-              customerName: d.name,
-              preferredChannel: d.channel,
-              balance: 15000,
-              annualSpend: 8000,
-              customerValue: d.estimatedOpportunity * 1.5,
-              tenureMonths: 24,
-              productsHeld: JSON.stringify(["Checking Account", "Savings Account"]),
-              intelligence: {
-                create: {
-                  valueScore: 80,
-                  engagementScore: 85,
-                  activityScore: 90,
-                  purchaseProbability: d.purchaseProbability,
-                  churnRisk: d.churnRisk,
-                  segment: d.segment,
-                  valueTier: d.valueTier,
-                  upsellProduct: d.upsellProduct,
-                  crossSellProduct: d.crossSellProduct,
-                  nextBestAction: d.nextBestAction,
-                  estimatedOpportunity: d.estimatedOpportunity,
-                  churnRationale: "Demo customer initiated via workspace",
-                }
-              }
-            }
-          });
-        } else {
-          return null;
-        }
+        if (!demoConv) return null;
+        const d = demoConv.customer;
+        customer = {
+          id: d.id,
+          uploadId: "demo",
+          customerId: `CUST-${d.id.toUpperCase()}`,
+          customerName: d.name,
+          dateOfBirth: null,
+          productsHeld: JSON.stringify(["Checking Account", "Savings Account"]),
+          relationshipStart: null,
+          tenureMonths: 24,
+          balance: 15000,
+          annualSpend: 8000,
+          customerValue: d.estimatedOpportunity * 1.5,
+          lastActivityDate: null,
+          preferredChannel: d.channel,
+          transactionFreq: 10,
+          complaintCount: 0,
+          createdAt: new Date(),
+          intelligence: {
+            id: `intel-${d.id}`,
+            customerId: d.id,
+            valueScore: 80,
+            engagementScore: 85,
+            activityScore: 90,
+            purchaseProbability: d.purchaseProbability,
+            churnRisk: d.churnRisk,
+            segment: d.segment,
+            valueTier: d.valueTier,
+            upsellProduct: d.upsellProduct,
+            crossSellProduct: d.crossSellProduct,
+            nextBestAction: d.nextBestAction,
+            estimatedOpportunity: d.estimatedOpportunity,
+            upsellRationale: null,
+            crossSellRationale: null,
+            churnRationale: "Demo customer",
+            calculatedAt: new Date(),
+          },
+        };
       } else {
         return null;
       }
     }
 
-    // Delete existing conversation for this customer so the live simulation/delay starts completely fresh
-    const existing = await prisma.outreachConversation.findFirst({
-      where: { customerId: t.customerId, status: { in: ["sent", "replied"] } },
-    });
-    if (existing) {
-      await prisma.outreachConversation.delete({
-        where: { id: existing.id },
-      });
-    }
+    const existing = getConversationByCustomer(t.customerId);
+    if (existing) deleteConversation(existing.id);
 
     const nowTime = new Date();
-    
     const message = buildOutreachMessage(
       customer.customerName,
       session.user?.name ?? "Your Advisor",
@@ -94,37 +87,33 @@ export async function POST(req: NextRequest) {
       customer.preferredChannel
     );
 
-    const messagesToCreate: any[] = [{ sender: "agent", content: message, sentAt: nowTime }];
+    const messagesToCreate: Array<{ sender: string; content: string; sentAt: Date }> = [
+      { sender: "agent", content: message, sentAt: nowTime },
+    ];
 
-    const willReply = Math.random() < 0.5; // 50% chance customer replies
-
+    const willReply = Math.random() < 0.5;
     let initialStatus = "sent";
 
     if (willReply) {
       const isFastReply = Math.random() < 0.5;
-      const delaySeconds = isFastReply 
-        ? Math.floor(Math.random() * 4) + 2   // fast: 2–5 seconds
-        : Math.floor(Math.random() * 16) + 15; // slow: 15–30 seconds
+      const delaySeconds = isFastReply
+        ? Math.floor(Math.random() * 4) + 2
+        : Math.floor(Math.random() * 16) + 15;
 
-        
       const replyContent = buildSimulatedReply(customer.customerName, t.product);
       messagesToCreate.push({
         sender: "customer",
         content: replyContent,
         sentAt: new Date(nowTime.getTime() + delaySeconds * 1000),
       });
-      initialStatus = "replied"; // DB state is replied, but GET masks it
+      initialStatus = "replied";
     }
 
-    const conv = await prisma.outreachConversation.create({
-      data: {
-        customerId: t.customerId,
-        offer: t.product,
-        status: initialStatus,
-        messages: {
-          create: messagesToCreate,
-        },
-      },
+    const conv = addConversation({
+      customerId: t.customerId,
+      offer: t.product,
+      status: initialStatus,
+      messages: messagesToCreate,
     });
 
     return { conversationId: conv.id, duplicate: false };
@@ -141,55 +130,79 @@ export async function GET(req: NextRequest) {
   const statusParam = searchParams.get("status") ?? "";
   const q = searchParams.get("q")?.toLowerCase() ?? "";
 
-  const conversations = await prisma.outreachConversation.findMany({
-    // Remove strict status matching from DB query since we compute it dynamically
-    include: {
-      customer: { include: { intelligence: true } },
-      messages: { orderBy: { sentAt: "asc" } },
-    },
-    orderBy: { updatedAt: "desc" },
-  });
-
+  const conversations = getConversations();
   const now = new Date();
-  
-  // Filter and mask future messages
-  const processedConversations = conversations.map(c => {
-    const visibleMessages = c.messages.filter(m => new Date(m.sentAt) <= now);
-    const hasCustomerReply = visibleMessages.some(m => m.sender === "customer");
+
+  const processed = conversations.map((c) => {
+    const customer = getCustomerById(c.customerId);
+
+    let customerData: {
+      id: string; name: string; channel: string; segment: string; valueTier: string;
+      purchaseProbability: number; churnRisk: number; upsellProduct: string | null;
+      crossSellProduct: string | null; nextBestAction: string; estimatedOpportunity: number;
+      profilePic: string;
+    } | null = null;
+
+    if (customer) {
+      customerData = {
+        id: customer.id,
+        name: customer.customerName,
+        channel: customer.preferredChannel,
+        segment: customer.intelligence?.segment ?? "",
+        valueTier: customer.intelligence?.valueTier ?? "",
+        purchaseProbability: customer.intelligence?.purchaseProbability ?? 0,
+        churnRisk: customer.intelligence?.churnRisk ?? 0,
+        upsellProduct: customer.intelligence?.upsellProduct ?? null,
+        crossSellProduct: customer.intelligence?.crossSellProduct ?? null,
+        nextBestAction: customer.intelligence?.nextBestAction ?? "",
+        estimatedOpportunity: customer.intelligence?.estimatedOpportunity ?? 0,
+        profilePic: getDeterministicAvatar(customer.customerName),
+      };
+    } else {
+      const demoConv = DEMO_CONVS.find((dc) => dc.customer?.id === c.customerId);
+      if (demoConv) {
+        const d = demoConv.customer;
+        customerData = {
+          id: d.id,
+          name: d.name,
+          channel: d.channel,
+          segment: d.segment,
+          valueTier: d.valueTier,
+          purchaseProbability: d.purchaseProbability,
+          churnRisk: d.churnRisk,
+          upsellProduct: d.upsellProduct,
+          crossSellProduct: d.crossSellProduct,
+          nextBestAction: d.nextBestAction,
+          estimatedOpportunity: d.estimatedOpportunity,
+          profilePic: getDeterministicAvatar(d.name),
+        };
+      }
+    }
+
+    if (!customerData) return null;
+
+    const visibleMessages = c.messages.filter((m) => new Date(m.sentAt) <= now);
+    const hasCustomerReply = visibleMessages.some((m) => m.sender === "customer");
     const displayStatus = hasCustomerReply ? "replied" : "sent";
 
     return {
       id: c.id,
-      status: c.status,
+      status: displayStatus,
       offer: c.offer,
       createdAt: c.createdAt,
       updatedAt: c.updatedAt,
-      customer: {
-        id: c.customer.id,
-        name: c.customer.customerName,
-        channel: c.customer.preferredChannel,
-        segment: c.customer.intelligence?.segment ?? "",
-        valueTier: c.customer.intelligence?.valueTier ?? "",
-        purchaseProbability: c.customer.intelligence?.purchaseProbability ?? 0,
-        churnRisk: c.customer.intelligence?.churnRisk ?? 0,
-        upsellProduct: c.customer.intelligence?.upsellProduct ?? null,
-        crossSellProduct: c.customer.intelligence?.crossSellProduct ?? null,
-        nextBestAction: c.customer.intelligence?.nextBestAction ?? "",
-        estimatedOpportunity: c.customer.intelligence?.estimatedOpportunity ?? 0,
-        profilePic: getDeterministicAvatar(c.customer.customerName),
-      },
+      customer: customerData,
       messages: visibleMessages,
       lastMessage: visibleMessages[visibleMessages.length - 1] ?? null,
     };
-  });
+  }).filter((x): x is NonNullable<typeof x> => x !== null);
 
-  // Filter based on search params
-  let filtered = processedConversations.filter(c => 
+  let filtered = processed.filter((c) =>
     !q || c.customer.name.toLowerCase().includes(q) || c.offer.toLowerCase().includes(q)
   );
 
   if (statusParam) {
-    filtered = filtered.filter(c => c.status === statusParam);
+    filtered = filtered.filter((c) => c.status === statusParam);
   }
 
   return NextResponse.json(

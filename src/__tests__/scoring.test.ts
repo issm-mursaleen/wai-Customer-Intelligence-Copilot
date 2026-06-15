@@ -1,9 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
-
-// Mock @/lib/db so importing scoring.ts doesn't instantiate PrismaClient
-vi.mock("@/lib/db", () => ({ prisma: {} }));
-vi.mock("@prisma/client", () => ({ PrismaClient: vi.fn() }));
-
+import { describe, it, expect } from "vitest";
 import { activityScore } from "../lib/engine/scoring";
 
 describe("activityScore", () => {
